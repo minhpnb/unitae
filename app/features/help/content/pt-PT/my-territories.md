@@ -19,3 +19,7 @@ Os territórios que lhe foram atribuídos aparecem em **Os meus territórios**. 
 3. O botão **PDF** da linha transfere o cartão de território. Na página do território, use **Transferir PDF**.
 
    ![Uma linha em Os meus territórios: número, ruas, data de devolução e botão PDF](capture:my-territories-row)
+
+## Ver onde está no mapa
+
+No mapa de um território, o botão em forma de alvo, no canto superior direito, mostra a sua posição como um ponto, rodeado por um círculo que indica a sua precisão. O mapa acompanha-o enquanto estiver ativo; prima novamente o botão para a ocultar. A sua posição só é pedida quando prime o botão e fica no seu dispositivo: nunca é enviada nem guardada. Se estiver fora da área abrangida pelo mapa, este avisa-o em vez de mostrar o ponto.

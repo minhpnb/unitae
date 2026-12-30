@@ -1,14 +1,18 @@
+import { hexColors } from '@unitae/tokens'
 import { MAP_ATTRIBUTION } from '@unitae/tokens/map-style'
-import { MapAttribution, MapControls, MapPin } from '@unitae/ui'
-import { Map as MapLibreMap, Marker, useMap } from '@vis.gl/react-maplibre'
+import { MapAttribution, MapControlButton, MapControlGroup, MapControls, MapPin } from '@unitae/ui'
+import { Layer, Map as MapLibreMap, Marker, Source, useMap } from '@vis.gl/react-maplibre'
+import { LocateFixed } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Bbox } from '~/features/territories/model/bbox.type'
 import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { baseMapFailed } from '~/features/territories/ui/map/map-state'
+import { accuracyCircle, type MyPosition } from '~/features/territories/ui/map/my-position'
 import { useBaseStyle } from '~/features/territories/ui/map/maplibre-base'
 import { ZoneLayer } from '~/features/territories/ui/zone-editor/zone-map-layers'
 import * as m from '~/i18n/paraglide/messages'
+import { useDarkMode } from '~/shared/ui/hooks/use-dark-mode'
 
 // The territory's map itself, on MapLibre: loaded only in the browser, as its own chunk. Our pins, our controls, our
 // quiet base, tiles and glyphs served by the instance (map/maplibre-base). The frame around it (caption, loading and
@@ -46,6 +50,11 @@ interface HolderMapCanvasProps {
   hoveredId: number | null
   selectedId: number | null
   selectedPoint: { lat: number; lng: number } | null
+  /** The publisher's own position, when they asked for it and it falls inside the area. */
+  myPosition: MyPosition | null
+  /** Whether the position watch is running, waiting for its first reading or already shown. */
+  positionTracking: boolean
+  onTogglePosition: () => void
   onHover: (id: number | null) => void
   onSelect: (id: number) => void
   onReady: () => void
@@ -60,6 +69,9 @@ export default function HolderMapCanvas({
   hoveredId,
   selectedId,
   selectedPoint,
+  myPosition,
+  positionTracking,
+  onTogglePosition,
   onHover,
   onSelect,
   onReady,
@@ -116,8 +128,10 @@ export default function HolderMapCanvas({
             </Marker>
           )
         })}
-        <Controls bounds={bounds} />
+        {drawn && myPosition != null && <MyPositionMark position={myPosition} />}
+        <Controls bounds={bounds} positionTracking={positionTracking} onTogglePosition={onTogglePosition} />
         <FollowSelection point={selectedPoint} />
+        <FollowMyPosition position={myPosition} />
       </MapLibreMap>
       <MapAttribution sources={MAP_ATTRIBUTION} />
     </>
@@ -125,7 +139,15 @@ export default function HolderMapCanvas({
 }
 
 /** Our zoom and « Recentrer », in place of the map's own controls. */
-function Controls({ bounds }: { bounds: LngLatBounds }) {
+function Controls({
+  bounds,
+  positionTracking,
+  onTogglePosition,
+}: {
+  bounds: LngLatBounds
+  positionTracking: boolean
+  onTogglePosition: () => void
+}) {
   const { current: map } = useMap()
   return (
     <MapControls
@@ -137,8 +159,65 @@ function Controls({ bounds }: { bounds: LngLatBounds }) {
       onZoomIn={() => map?.zoomIn()}
       onZoomOut={() => map?.zoomOut()}
       onRecenter={() => map?.fitBounds(bounds, { padding: PADDING, maxZoom: MAX_FIT_ZOOM })}
-    />
+    >
+      <MapControlGroup>
+        <MapControlButton
+          label={positionTracking ? m.my_territories_map_hide_position() : m.my_territories_map_show_position()}
+          onClick={onTogglePosition}
+          className={positionTracking ? 'bg-hover text-foreground' : undefined}
+        >
+          <LocateFixed aria-hidden="true" className={positionTracking ? 'animate-pulse' : undefined} />
+        </MapControlButton>
+      </MapControlGroup>
+    </MapControls>
   )
+}
+
+/** The publisher's dot and the circle their accuracy allows, over the pins but under nothing they can pick. */
+function MyPositionMark({ position }: { position: MyPosition }) {
+  const accent = hexColors[useDarkMode() ? 'dark' : 'light'].accent
+  const circle = useMemo(() => {
+    const ring = accuracyCircle(position)
+    return ring.length === 0
+      ? null
+      : { type: 'Feature' as const, properties: {}, geometry: { type: 'Polygon' as const, coordinates: [ring] } }
+  }, [position])
+  return (
+    <>
+      {circle != null && (
+        <Source id="my-position-accuracy" type="geojson" data={circle}>
+          <Layer id="my-position-accuracy-fill" type="fill" paint={{ 'fill-color': accent, 'fill-opacity': 0.15 }} />
+          <Layer
+            id="my-position-accuracy-line"
+            type="line"
+            paint={{ 'line-color': accent, 'line-width': 1.5, 'line-opacity': 0.6 }}
+          />
+        </Source>
+      )}
+      <Marker longitude={position.lng} latitude={position.lat} style={{ zIndex: 4, pointerEvents: 'none' }}>
+        <span
+          aria-hidden="true"
+          className="block size-3.5 rounded-full border-2 border-white shadow-md"
+          style={{ backgroundColor: accent }}
+        />
+      </Marker>
+    </>
+  )
+}
+
+/**
+ * Keeps the publisher's dot in view while they walk, without fighting their hand: the map only moves once the
+ * dot has left the frame, and never zooms.
+ */
+function FollowMyPosition({ position }: { position: MyPosition | null }) {
+  const { current: map } = useMap()
+  const lat = position?.lat
+  const lng = position?.lng
+  useEffect(() => {
+    if (map == null || lat == null || lng == null) return
+    if (!map.getBounds().contains([lng, lat])) map.panTo([lng, lat])
+  }, [map, lat, lng])
+  return null
 }
 
 /** Brings the entrance picked in the list into view when the map has been moved away from it. */

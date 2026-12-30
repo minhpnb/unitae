@@ -19,3 +19,7 @@ Les territoires qui vous sont attribués se trouvent dans **Mes territoires**. C
 3. Sur la ligne, le bouton **PDF** télécharge la carte du territoire. Sur sa page, c’est le bouton **Télécharger le PDF**.
 
    ![Une ligne de Mes territoires : le numéro, les rues, la date à rendre et le bouton PDF](capture:my-territories-row)
+
+## Voir où vous êtes sur la carte
+
+Sur la carte d’un territoire, le bouton en forme de cible, en haut à droite, affiche votre position sous la forme d’un point, entouré d’un cercle qui indique sa précision. La carte vous suit tant qu’il est actif ; appuyez de nouveau sur le bouton pour la masquer. Votre position n’est demandée que lorsque vous appuyez sur le bouton, et elle reste sur votre appareil : elle n’est jamais envoyée ni enregistrée. Si vous êtes en dehors de la zone couverte par la carte, celle-ci vous le dit au lieu d’afficher le point.

@@ -7,6 +7,8 @@ import type { ZonePoint } from '~/features/territories/model/territory-zone'
 import { HolderEntranceCard } from '~/features/territories/ui/HolderEntranceCard'
 import { loadHolderMapCanvas, MAPLIBRE_WORKER_URL } from '~/features/territories/ui/holder-map-chunk'
 import { type MapState, mapStateAfter } from '~/features/territories/ui/map/map-state'
+import { type MyPositionNotice, myPositionNotice } from '~/features/territories/ui/map/my-position'
+import { useMyPosition } from '~/features/territories/ui/map/use-my-position'
 import * as m from '~/i18n/paraglide/messages'
 import { Button } from '~/shared/ui/button'
 import { cn } from '~/shared/utils/utils'
@@ -67,6 +69,8 @@ export function HolderTerritoryMap({
   const [attempt, setAttempt] = useState(0)
   const [inBrowser, setInBrowser] = useState(false)
   useEffect(() => setInBrowser(true), [])
+  const myPosition = useMyPosition(area)
+  const positionNotice = myPositionNotice(myPosition.state)
 
   const pins = useMemo(
     () =>
@@ -104,6 +108,11 @@ export function HolderTerritoryMap({
             hoveredId={hoveredId}
             selectedId={selectedId}
             selectedPoint={selected?.points[0] ?? null}
+            myPosition={
+              myPosition.state.kind === 'shown' && !myPosition.state.outsideArea ? myPosition.state.position : null
+            }
+            positionTracking={myPosition.state.kind === 'waiting' || myPosition.state.kind === 'shown'}
+            onTogglePosition={myPosition.toggle}
             onHover={onHover}
             onSelect={onSelect}
             onReady={() => setState(current => mapStateAfter(current, 'ready'))}
@@ -113,6 +122,14 @@ export function HolderTerritoryMap({
       )}
 
       {pins.length > 0 && onShowInList != null && <MapCaption>{m.my_territories_map_caption()}</MapCaption>}
+      {positionNotice != null && (
+        <span
+          role="status"
+          className="absolute bottom-3 left-3 z-10 max-w-[calc(100%-5rem)] rounded-md bg-surface px-2 py-1 text-muted-foreground text-xs shadow-md ring-1 ring-border"
+        >
+          {positionNoticeText(positionNotice)}
+        </span>
+      )}
       {state === 'loading' && <MapStatus tone="loading">{m.my_territories_map_loading()}</MapStatus>}
       {state === 'failed' && (
         <MapStatus
@@ -164,4 +181,18 @@ function useMapTop(active: boolean) {
     return () => window.removeEventListener('resize', measure)
   }, [active])
   return { ref, top }
+}
+
+/** What the frame says when the publisher's position cannot be shown, or stands outside the map's area. */
+function positionNoticeText(notice: MyPositionNotice): string {
+  switch (notice) {
+    case 'refused':
+      return m.my_territories_map_position_refused()
+    case 'unavailable':
+      return m.my_territories_map_position_unavailable()
+    case 'unsupported':
+      return m.my_territories_map_position_unsupported()
+    case 'outside-area':
+      return m.my_territories_map_position_outside_area()
+  }
 }
