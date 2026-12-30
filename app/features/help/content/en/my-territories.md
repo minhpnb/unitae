@@ -19,3 +19,7 @@ The territories assigned to you are listed under **My territories**. Each row gi
 3. On the row, the **PDF** button downloads the territory card. On its page, use **Download PDF**.
 
    ![A row of My territories: the number, the streets, the due date and the PDF button](capture:my-territories-row)
+
+## See where you are on the map
+
+On a territory's map, the target button in the top-right corner shows your own position as a dot, with a circle for how precise it is. The map follows you while it is on; press the button again to hide it. Your position is only asked for when you press the button, and it stays on your device: it is never sent or stored. If you are outside the area the map covers, the map says so instead of showing the dot.
